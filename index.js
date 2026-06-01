@@ -1,9 +1,16 @@
 const TelegramBot = require("node-telegram-bot-api");
+const http = require("http");
 
-const token = "8812322357:AAHDgf7CqWhgLftWFdYa2Yuxpu24NHbepv0";
+const token = process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN;
 const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID || "";
+const PORT = process.env.PORT || 3000;
 
-const bot = new TelegramBot(token, { polling: true });
+if (!token) {
+    console.error("TELEGRAM_BOT_TOKEN environment variable is required.");
+    process.exit(1);
+}
+
+const bot = new TelegramBot(token, { polling: false });
 
 const CATEGORIES = [
     {
@@ -806,4 +813,18 @@ bot.on("polling_error", (error) => {
     console.error("Polling error:", error.message);
 });
 
-console.log("🍽 Lazzat Restaurant bot ishga tushdi!");
+http.createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    res.end("Lazzat Restaurant bot is running\n");
+}).listen(PORT, () => {
+    console.log(`Health server listening on port ${PORT}`);
+});
+
+bot.deleteWebHook({ drop_pending_updates: true })
+    .catch((error) => {
+        console.error("Webhook cleanup error:", error.message);
+    })
+    .finally(() => {
+        bot.startPolling({ restart: true });
+        console.log("Lazzat Restaurant bot ishga tushdi!");
+    });
