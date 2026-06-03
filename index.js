@@ -813,18 +813,57 @@ bot.on("polling_error", (error) => {
     console.error("Polling error:", error.message);
 });
 
-http.createServer((req, res) => {
-    res.writeHead(200, { "Content-Type": "text/plain" });
-    res.end("Lazzat Restaurant bot is running\n");
-}).listen(PORT, () => {
-    console.log(`Health server listening on port ${PORT}`);
+// HTTP server for health check (Render requirement) and Webhook processing
+const server = http.createServer((req, res) => {
+    if (req.method === "POST" && req.url === `/bot${token}`) {
+        let body = "";
+        req.on("data", (chunk) => {
+            body += chunk.toString();
+        });
+        req.on("end", () => {
+            try {
+                const update = JSON.parse(body);
+                bot.processUpdate(update);
+            } catch (error) {
+                console.error("Error processing update:", error.message);
+            }
+            res.writeHead(200, { "Content-Type": "text/plain" });
+            res.end("OK");
+        });
+    } else if (req.method === "GET" && req.url === "/") {
+        res.writeHead(200, { "Content-Type": "text/plain" });
+        res.end("Lazzat Restaurant bot is running\n");
+    } else {
+        res.writeHead(404, { "Content-Type": "text/plain" });
+        res.end("Not Found");
+    }
 });
 
-bot.deleteWebHook({ drop_pending_updates: true })
-    .catch((error) => {
-        console.error("Webhook cleanup error:", error.message);
-    })
-    .finally(() => {
-        bot.startPolling({ restart: true });
-        console.log("Lazzat Restaurant bot ishga tushdi!");
-    });
+server.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server listening on port ${PORT}`);
+});
+
+const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL ? process.env.RENDER_EXTERNAL_URL.replace(/\/$/, "") : "";
+
+if (RENDER_EXTERNAL_URL) {
+    // Webhook mode for Render production
+    const webhookUrl = `${RENDER_EXTERNAL_URL}/bot${token}`;
+    bot.setWebHook(webhookUrl)
+        .then(() => {
+            console.log(`Webhook successfully set to: ${webhookUrl}`);
+            console.log("Lazzat Restaurant bot ishga tushdi (Webhook rejimida)!");
+        })
+        .catch((error) => {
+            console.error("Error setting webhook:", error.message);
+        });
+} else {
+    // Polling mode for Local Development
+    bot.deleteWebHook({ drop_pending_updates: true })
+        .catch((error) => {
+            console.error("Webhook cleanup error:", error.message);
+        })
+        .finally(() => {
+            bot.startPolling({ restart: true });
+            console.log("Lazzat Restaurant bot ishga tushdi (Polling rejimida)!");
+        });
+}
