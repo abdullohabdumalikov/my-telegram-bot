@@ -1,7 +1,7 @@
 const TelegramBot = require("node-telegram-bot-api");
 const http = require("http");
 
-const token = process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN;
+const token = '8812322357:AAHDgf7CqWhgLftWFdYa2Yuxpu24NHbepv0';
 const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID || "";
 const PORT = process.env.PORT || 3000;
 
@@ -267,7 +267,7 @@ async function editOrSend(query, text, replyMarkup) {
 }
 
 async function answer(query, text) {
-    return bot.answerCallbackQuery(query.id, text ? { text } : undefined).catch(() => {});
+    return bot.answerCallbackQuery(query.id, text ? { text } : undefined).catch(() => { });
 }
 
 function setState(chatId, state) {
@@ -383,7 +383,7 @@ function notifyAdmin(text, options = {}) {
         return Promise.resolve();
     }
 
-    return bot.sendMessage(ADMIN_CHAT_ID, text, options).catch(() => {});
+    return bot.sendMessage(ADMIN_CHAT_ID, text, options).catch(() => { });
 }
 
 function placeOrder(chatId, payMethod, deliveryType) {
@@ -803,7 +803,7 @@ bot.on("callback_query", async (query) => {
         bot.sendMessage(order.chatId, `📦 Buyurtma #${orderId} yangilandi!\n\n${statusNames[newStatus]}`);
         return bot.editMessageReplyMarkup({
             inline_keyboard: remainingStatusButtons(orderId, newStatus),
-        }, { chat_id: chatId, message_id: query.message.message_id }).catch(() => {});
+        }, { chat_id: chatId, message_id: query.message.message_id }).catch(() => { });
     }
 
     return answer(query, "Noma'lum amal");
